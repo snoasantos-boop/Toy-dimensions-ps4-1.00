@@ -1,1 +1,55 @@
+name: build
 
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    name: Testes do núcleo (PC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C tests
+      - run: cc -O2 -Wall -o gen_tag tools/gen_tag.c core/toypad_core.c
+      - name: gen_tag roundtrip
+        run: |
+          ./gen_tag char 1 /tmp/c.bin && ./gen_tag info /tmp/c.bin | grep -q "personagem ID 1"
+          ./gen_tag veh 1123 /tmp/v.bin && ./gen_tag info /tmp/v.bin | grep -q "veículo ID 1123"
+
+  crosscheck:
+    name: Comparação com node-ld (referência)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: make -C tests test_core
+      - run: |
+          mkdir ref && cd ref && npm pack node-ld && tar xzf node-ld-*.tgz
+      - run: LD_DIST=$PWD/ref/package/dist/lib node tests/crosscheck.js
+
+  plugin:
+    name: Plugin PS4 (.prx)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependências
+        run: sudo apt-get update && sudo apt-get install -y clang lld jq
+      - name: GoldHEN Plugins SDK
+        run: git clone --depth 1 https://github.com/GoldHEN/GoldHEN_Plugins_SDK third_party/GoldHEN_Plugins_SDK
+      - name: OpenOrbis Toolchain
+        run: |
+          url=$(curl -s https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/latest \
+                | jq -r '[.assets[] | select(.name|test("linux";"i"))][0].browser_download_url')
+          echo "baixando $url"
+          mkdir tc && curl -L "$url" | tar xz -C tc
+          echo "OO_PS4_TOOLCHAIN=$(find $PWD/tc -maxdepth 2 -name link.x -printf '%h')" >> $GITHUB_ENV
+      - run: make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legodimensions_toypad
+          path: |
+            build/legodimensions_toypad.prx
+            config/
