@@ -1,0 +1,6 @@
+build/
+*.o
+*.oelf
+*.prx
+tests/test_core
+third_party/
