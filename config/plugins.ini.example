@@ -1,0 +1,3 @@
+; Acrescente ao /data/GoldHEN/plugins.ini  (troque CUSAxxxxx pelo ID do seu LEGO Dimensions, visto em Configurações > Armazenamento ou no nome da pasta do jogo)
+[CUSAxxxxx]
+/data/GoldHEN/plugins/legodimensions_toypad.prx
