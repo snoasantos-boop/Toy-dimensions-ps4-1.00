@@ -18,6 +18,11 @@
 #include "ld_plugin.h"
 #include "GoldHEN.h"
 
+/* Declaração própria: o OpenOrbis não expõe o tipo ScePthread nos headers.
+ * O __asm__ liga ao símbolo real scePthreadCreate da libkernel. */
+extern int ld_pthread_create(void *thread, const void *attr, void *(*entry)(void *),
+                             void *arg, const char *name) __asm__("scePthreadCreate");
+
 #define attr_public __attribute__((visibility("default")))
 attr_public const char *g_pluginName = "legodimensions_toypad";
 attr_public const char *g_pluginDesc = "Toy pad virtual do LEGO Dimensions";
@@ -216,8 +221,8 @@ int attr_public module_start(size_t argc, const void *args)
     int n = ld_usb_install();
     ld_log("%d funções da libSceUsbd interceptadas", n);
     if (n == 0) ld_log("ERRO: nada interceptado: o jogo pode usar outra API USB.");
-    ScePthread th;
-    scePthreadCreate(&th, NULL, control_thread, NULL, "ld_control");
+    void *th = NULL;
+    ld_pthread_create(&th, NULL, control_thread, NULL, "ld_control");
     return 0;
 }
 
