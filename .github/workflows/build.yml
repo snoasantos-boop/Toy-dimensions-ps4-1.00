@@ -41,11 +41,17 @@ jobs:
         run: git clone --depth 1 https://github.com/GoldHEN/GoldHEN_Plugins_SDK third_party/GoldHEN_Plugins_SDK
       - name: OpenOrbis Toolchain
         run: |
-          url=$(curl -s https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/latest \
-                | jq -r '[.assets[] | select(.name|test("linux";"i"))][0].browser_download_url')
+          curl -fsSL https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases -o rel.json
+          echo "Arquivos encontrados nas releases:"
+          jq -r '.[] | "\(.tag_name): \([.assets[].name] | join(", "))"' rel.json | head -10
+          url=$(jq -r '[.[].assets[] | select(.name|test("\\.(zip|tar\\.gz|tgz)$"))][0].browser_download_url // empty' rel.json)
+          if [ -z "$url" ]; then echo "::error::nenhuma release do OpenOrbis tem arquivo .zip/.tar.gz; veja a lista acima"; exit 1; fi
           echo "baixando $url"
-          mkdir tc && curl -L "$url" | tar xz -C tc
-          echo "OO_PS4_TOOLCHAIN=$(find $PWD/tc -maxdepth 2 -name link.x -printf '%h')" >> $GITHUB_ENV
+          mkdir tc && curl -fsSL "$url" -o tc/pkg
+          case "$url" in *.zip) (cd tc && unzip -q pkg);; *) (cd tc && tar xzf pkg);; esac
+          tcdir=$(find $PWD/tc -maxdepth 3 -name link.x -printf '%h' | head -1)
+          if [ -z "$tcdir" ]; then echo "::error::link.x não encontrado no toolchain baixado"; ls -R tc | head -40; exit 1; fi
+          echo "OO_PS4_TOOLCHAIN=$tcdir" >> $GITHUB_ENV
       - run: make
       - uses: actions/upload-artifact@v4
         with:
