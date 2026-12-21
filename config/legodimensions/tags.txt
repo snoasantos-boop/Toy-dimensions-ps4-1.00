@@ -1,0 +1,5 @@
+# uma tag por linha:  arquivo.bin [center|left|right]
+# os arquivos ficam em /data/GoldHEN/legodimensions/tags/
+# gere com:  tools/gen_tag char 1 batman.bin   (ID do personagem em https://github.com/Ellerbach/LegoDimensions/wiki)
+#batman.bin center
+#batmobile.bin left
